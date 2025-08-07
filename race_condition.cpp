@@ -1,47 +1,38 @@
 #include <iostream>
 #include <thread>
-#include <chrono>
-#include <mutex>
 #include <vector>
+#include <string>
 using namespace std;
 
-static bool completed = false;
-static int counter = 0;
-static mutex cout_mutex;
+static int counter = 0; // GLOBAL state which needs to be consistent
 
-void worker()
+void worker(int loop_len)
 {
-    while (!completed)
+    for (int i = 1; i <= loop_len; i++)
     {
+        // CRITICAL SECTION STARTS
         counter++;
-        // {
-        //     lock_guard<mutex> lock(cout_mutex);
-        //     cout << "[" << (this_thread::get_id()) << "] Incremented Counter" << endl;
-        // }
-        this_thread::sleep_for(chrono::seconds(1));
+        // CRITICAL SECTION
     }
+    // NO MUTUAL EXCLUSION is guaranteed
 }
 
-int main()
+void runThreads(int loop_len)
 {
-    cout << "Enter number of threads: ";
-    int no;
-    cin >> no;
-    int copy = no;
-    vector<thread> threads;
-    while (copy--)
-        threads.emplace_back(worker);
-
-    int seconds = 5;
-    this_thread::sleep_for(chrono::seconds(seconds));
-    completed = true;
-
+    vector<thread> threads(2);
+    threads[0] = thread(worker, loop_len);
+    threads[1] = thread(worker, loop_len);
     for (auto &thread : threads)
     {
         thread.join();
     }
-
-    cout << "Output: " << counter << endl;
+    cout << "Expected: " << (2 * loop_len) << endl;
+    cout << "Received: " << (counter) << endl;
+}
+int main(int argc, char *argv[])
+{
+    int loopLen = stoi(argv[1]);
+    runThreads(loopLen);
 
     return 0;
 }
